@@ -84,12 +84,21 @@ export function withHome<TBase extends AbstractConstructor<TwitterClientBase>>(
           });
 
           const url = `${TWITTER_API_BASE}/${queryId}/${operation}?${params.toString()}`;
+          
+          if (process.env.BIRD_DEBUG) {
+            console.error(`[DEBUG] URL: ${url.slice(0, 120)}...`);
+            console.error(`[DEBUG] QueryId: ${queryId}`);
+          }
 
           try {
             const response = await this.fetchWithTimeout(url, {
               method: 'GET',
               headers: this.getHeaders(),
             });
+            
+            if (process.env.BIRD_DEBUG) {
+              console.error(`[DEBUG] Response status: ${response.status}`);
+            }
 
             if (response.status === 404) {
               had404 = true;
@@ -123,7 +132,14 @@ export function withHome<TBase extends AbstractConstructor<TwitterClientBase>>(
               errors?: Array<{ message: string }>;
             };
 
-            if (data.errors && data.errors.length > 0) {
+            if (process.env.BIRD_DEBUG) {
+              console.error(`[DEBUG] Response keys: ${Object.keys(data).join(', ')}`);
+              if (data.errors) console.error(`[DEBUG] Errors: ${JSON.stringify(data.errors)}`);
+              if (data.data) console.error(`[DEBUG] Data keys: ${Object.keys(data.data).join(', ')}`);
+            }
+            
+            // Only fail on errors if we don't have data - field-level errors are ok
+            if (data.errors && data.errors.length > 0 && !data.data?.home) {
               return { success: false as const, error: data.errors.map((e) => e.message).join(', '), had404 };
             }
 
